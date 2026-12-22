@@ -25,15 +25,16 @@
 2. [Team](#-team)
 3. [Problem Statement](#-problem-statement)
 4. [Dataset](#-dataset)
-5. [Solution Architecture](#-solution-architecture)
-6. [Phase-by-Phase Methodology](#-phase-by-phase-methodology)
-7. [Results](#-results)
-8. [Repository Structure](#-repository-structure)
-9. [Getting Started](#-getting-started)
-10. [Tech Stack](#-tech-stack)
-11. [Limitations](#-limitations)
-12. [Future Work](#-future-work)
-13. [Acknowledgements](#-acknowledgements)
+5. [Why We Worked on a 5% Sample](#-why-we-worked-on-a-5-sample)
+6. [Solution Architecture](#-solution-architecture)
+7. [Phase-by-Phase Methodology](#-phase-by-phase-methodology)
+8. [Results](#-results)
+9. [Repository Structure](#-repository-structure)
+10. [Getting Started](#-getting-started)
+11. [Tech Stack](#-tech-stack)
+12. [Limitations](#-limitations)
+13. [Future Work](#-future-work)
+14. [Acknowledgements](#-acknowledgements)
 
 ---
 
@@ -50,7 +51,7 @@ This project builds an end-to-end machine learning pipeline that, for every busi
 - Handles noisy names (abbreviations, legal suffixes, typos, website-style names) and noisy addresses (abbreviations, missing parts, reordered components, different state formats).
 - Handles **names written in native scripts** (Hindi, Bengali, Tamil, Malayalam) matched against English names.
 - Two-stage design: fast **blocking** to shrink the search space, then a **LightGBM** classifier to decide the final matches.
-- Built and evaluated on a **5% stratified sample** of the training data, with evaluation restricted to records never seen during training.
+- Built and evaluated on a **5% stratified sample**, because the complete dataset (about 2 crore records) was too large for us to handle on normal hardware. Evaluation uses only records never seen during training.
 - Uses only the provided data. No external databases, APIs or geocoding services.
 
 ---
@@ -59,7 +60,7 @@ This project builds an end-to-end machine learning pipeline that, for every busi
 
 | Name | Role | GitHub |
 |------|------|--------|
-| **Harshit Raj** | Team Leader | [@HRTvictor](https://github.com/Harshit-Raj-git) |
+| **Harshit Raj** | Team Leader | [@Harshit](https://github.com/HRTvictor) |
 | **Fardin** | Team Member | [@Fardin](https://github.com/Fardin1011) |
 | **Vivek** | Team Member | [@Vivek](https://github.com/vivekkumar-cs) |
 
@@ -74,7 +75,7 @@ Given business records from three sources:
 
 For every Source 1 entity, find all matching Source 2 and Source 3 records.
 
-This is a hackathon problem from the **Amazon ML Hackathon 2026 (Business Entity Resolution Challenge)**. The hackathon scores submissions with an F0.5 metric, which punishes false merges more than missed matches. This repository builds the solution as a standalone project, so it reports precision, recall and F1 instead.
+This is a hackathon problem from the **Amazon ML Hackathon 2026 (Business Entity Resolution Challenge)**. We evaluate our solution with standard **precision, recall and F1-score**.
 
 > **Why precision matters:** merging two different businesses is more damaging than missing a link, so the pipeline is tuned to keep precision very high.
 
@@ -111,6 +112,27 @@ All files are tab-separated (`.tsv`).
 - Many Source 2/Source 3 names appear in **native scripts**, so name similarity alone is not enough.
 
 > The dataset belongs to the hackathon organisers and is **not included** in this repository. Place your own copy in `dataset/train/` (see [Getting Started](#-getting-started)).
+
+---
+
+## 🧪 Why We Worked on a 5% Sample
+
+The complete dataset contains roughly **2 crore (20 million) records** across the sources. Our team could not work with data of this size on normal laptops and standard notebook environments, because:
+
+- Blocking compares text vectors of every Source 1 record against every Source 2/3 record. The memory and time needed grow very quickly with data size.
+- Candidate pairs multiply fast. Even our 5% sample produced millions of pairs, so the full data would produce hundreds of millions.
+- Building features for every pair and training on them would not fit in the memory and time we had.
+
+So we worked with a **5% stratified sample** instead of the complete data.
+
+**What "stratified" means here**
+
+- Source 1 entities have between 0 and 11 matches each (`match_category`).
+- We sampled **5% from each match-count group**, so singletons, entities with a few matches and entities with many matches all keep the same share as in the full data.
+- A plain random sample could have under-represented the rare groups (for example entities with 9 to 11 matches, or singletons), which would give a model that has not seen all kinds of cases.
+- For the sampled Source 1 entities, their matched Source 2 and Source 3 records were taken as well.
+
+All numbers in this README (results, blocking recall, counts) refer to this 5% sample.
 
 ---
 
